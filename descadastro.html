@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Não receber mais e-mails — Samba sem Mistério</title>
+<style>
+  :root{--laranja:#F26522;--roxo:#4a2f6b;--creme:#faf7f2;--texto:#333;--cinza:#8a8a8a;--linha:#e6e2dc}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--creme);
+    font-family:"Segoe UI",system-ui,-apple-system,Helvetica,Arial,sans-serif;color:var(--texto);padding:24px 16px}
+  .card{width:100%;max-width:440px;background:#fff;border:1px solid var(--linha);border-radius:16px;
+    box-shadow:0 10px 40px rgba(74,47,107,.12);padding:34px 26px;text-align:center}
+  h1{font-family:"Rockwell","Roboto Slab","Bookman Old Style",Georgia,serif;color:var(--laranja);font-size:26px;margin:10px 0 8px;line-height:1.15}
+  p{font-size:15.5px;line-height:1.5;margin:10px 0}
+  .btn{display:block;width:100%;margin-top:16px;padding:14px 15px;font-size:16px;font-weight:700;color:#fff;text-decoration:none;
+    background:var(--laranja);border:none;border-radius:10px;cursor:pointer;font-family:inherit}
+  .btn:disabled{opacity:.6;cursor:progress}
+  .foot{margin-top:20px;font-size:13px;color:var(--cinza)}
+  .foot a{color:var(--roxo)}
+</style>
+</head>
+<body>
+  <main class="card">
+    <div style="font-size:38px">✉️</div>
+    <h1 id="t">Não quer mais receber?</h1>
+    <p id="p">Se você não quiser mais receber nossos e-mails sobre o curso Samba sem Mistério, é só confirmar abaixo.</p>
+    <button class="btn" id="b" type="button">Não quero mais receber</button>
+    <div class="foot">Dúvidas? <a href="https://wa.me/5521993763200">Fale com o João no WhatsApp</a></div>
+  </main>
+<script>
+  // O link do e-mail traz só um código aleatório (?c=...). Abrir a página não descadastra: só o clique.
+  var API = 'https://kusvsbeccoetgrqxvxnw.supabase.co/functions/v1/descadastro';
+  var c = new URLSearchParams(location.search).get('c') || '';
+  var t = document.getElementById('t'), p = document.getElementById('p'), b = document.getElementById('b');
+  function invalido(){ t.textContent = 'Link inválido'; p.textContent = 'Este link não funcionou. Se quiser parar de receber, fale com o João pelo WhatsApp abaixo.'; b.style.display = 'none'; }
+  if (!/^[0-9a-f-]{36}$/i.test(c)) invalido();
+  b.addEventListener('click', function(){
+    b.disabled = true; b.textContent = 'Um momento…';
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: c }) })
+      .then(function(r){
+        if (r.ok) { t.textContent = 'Pronto'; p.textContent = 'Você não vai mais receber esses e-mails.'; b.style.display = 'none'; }
+        else if (r.status === 404) invalido();
+        else throw new Error();
+      })
+      .catch(function(){ b.disabled = false; b.textContent = 'Não quero mais receber'; p.textContent = 'Não consegui confirmar agora. Tente de novo em instantes.'; });
+  });
+</script>
+</body>
+</html>
