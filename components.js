@@ -106,9 +106,10 @@ function setCookie(name, value, dias) {
 function decodeSafe(s) { try { return decodeURIComponent(s || ''); } catch (e) { return s || ''; } }
 
 // ── GA4 (via GTM) ─────────────────────────────────────────
-// Eventos no formato gtag: o Google tag carregado pelo GTM lê os comandos da dataLayer.
+// Eventos no formato do GTM ({ event, ...parâmetros }). No GTM, o acionador "Eventos BH" e a tag
+// "GA4 - eventos BH" repassam ao GA4 (testado em 29/11: comandos gtag() da página não eram enviados).
 // (29/11) view_item e click_checkout = curso · click_whatsapp separa curso × aulas × site.
-function bhGtag() { (window.dataLayer = window.dataLayer || []).push(arguments); }
+function bhEvento(nome, params) { (window.dataLayer = window.dataLayer || []).push(Object.assign({ event: nome }, params)); }
 const PRODUTO_CURSO = { item_id: '8720438', item_name: 'Samba sem Mistério' };
 
 function capturarOrigem() {
@@ -236,7 +237,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ViewContent — Samba sem Mistério (as duas páginas do curso)
   if (paginaCurso) {
-    bhGtag('event', 'view_item', { currency: 'BRL', value: PRECO_CURSO, items: [{ ...PRODUTO_CURSO, price: PRECO_CURSO }] });
+    bhEvento('view_item', { currency: 'BRL', value: PRECO_CURSO, item_id: PRODUTO_CURSO.item_id, item_name: PRODUTO_CURSO.item_name });
     const eid = generateEventId();
     if (window.fbq) fbq('track', 'ViewContent', {
       content_name: 'Samba sem Mistério',
@@ -273,7 +274,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const val = PRECO_CURSO;
       let src = '', sck = '';
       try { const u = new URL(btn.href); src = u.searchParams.get('src') || ''; sck = u.searchParams.get('sck') || ''; } catch (e) {}
-      bhGtag('event', 'click_checkout', { currency: 'BRL', value: val, src, sck, pagina: window.location.pathname });
+      bhEvento('click_checkout', { currency: 'BRL', value: val, src, sck, pagina: window.location.pathname });
       const eid = generateEventId();
       if (window.fbq) fbq('track', 'InitiateCheckout', {
         content_name: 'Samba sem Mistério',
@@ -292,7 +293,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('a[href*="wa.me"]').forEach(btn => {
     btn.addEventListener('click', () => {
       const cname = negocio === 'aulas' ? 'Aulas Particulares' : negocio === 'curso' ? 'Samba sem Mistério' : 'Site';
-      bhGtag('event', 'click_whatsapp', { negocio, pagina: window.location.pathname });
+      bhEvento('click_whatsapp', { negocio, pagina: window.location.pathname });
       const eid = generateEventId();
       if (window.fbq) fbq('track', 'Contact', { content_name: cname }, { eventID: eid });
       sendCAPI('Contact', { content_name: cname }, eid);
