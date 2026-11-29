@@ -355,6 +355,10 @@ function finishCaptura(){
   state.nome=nome; state.whats=whats;
   state.musica=(document.getElementById('inpMusica').value||'').trim();
   enviarLead();   // grava na planilha (via Apps Script) — configurar ENDPOINT
+  // Lead no GA4 (via GTM) e no Meta (29/11): destino = curso (já toca) ou aulas (ainda não toca).
+  const destino = state.apto ? 'curso' : 'aulas';
+  (function(){ (window.dataLayer = window.dataLayer || []).push(arguments); })('event', 'generate_lead', { destino: destino });
+  if (window.fbq) fbq('track', 'Lead', { content_name: destino === 'curso' ? 'Diagnóstico · Samba sem Mistério' : 'Diagnóstico · Aulas Particulares' });
   go(8);
 }
 /* Envio do lead para a planilha (Google Apps Script). Cole a URL do Web App em ENDPOINT_LEADS. */

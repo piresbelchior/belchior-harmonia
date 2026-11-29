@@ -105,9 +105,15 @@ function setCookie(name, value, dias) {
 
 function decodeSafe(s) { try { return decodeURIComponent(s || ''); } catch (e) { return s || ''; } }
 
+// ── GA4 (via GTM) ─────────────────────────────────────────
+// Eventos no formato gtag: o Google tag carregado pelo GTM lê os comandos da dataLayer.
+// (29/11) view_item e click_checkout = curso · click_whatsapp separa curso × aulas × site.
+function bhGtag() { (window.dataLayer = window.dataLayer || []).push(arguments); }
+const PRODUTO_CURSO = { item_id: '8720438', item_name: 'Samba sem Mistério' };
+
 function capturarOrigem() {
   const q = new URLSearchParams(window.location.search);
-  if (q.get('gclid')) setCookie('bh_gclid', q.get('gclid'), 90);
+  if (q.get('gclid')) { setCookie('bh_gclid', q.get('gclid'), 90); try { sessionStorage.setItem('bh_gclid_visita', '1'); } catch (e) {} }
   if (q.get('utm_campaign')) setCookie('bh_campanha', q.get('utm_campaign'), 90);
   if (q.get('utm_source')) setCookie('bh_utm_source', q.get('utm_source'), 90);
   if (q.get('utm_medium')) setCookie('bh_utm_medium', q.get('utm_medium'), 90);
@@ -115,9 +121,12 @@ function capturarOrigem() {
   if (!getCookie('bh_referrer')) setCookie('bh_referrer', document.referrer || '(direto)', 90);
 }
 
-function leadOrigem() {
-  // 1) Google pago
-  if (getCookie('bh_gclid')) return 'Google Ads';
+function leadOrigem(paraCheckout) {
+  // 1) Google pago. No checkout do curso, só conta se o gclid veio NESTA visita
+  // (um clique antigo em anúncio de aulas não pode virar a origem de uma venda do curso).
+  let gclidDaVisita = false;
+  try { gclidDaVisita = !!sessionStorage.getItem('bh_gclid_visita'); } catch (e) {}
+  if (getCookie('bh_gclid') && (!paraCheckout || gclidDaVisita)) return 'Google Ads';
 
   // utm_source tem prioridade sobre o referrer (ex.: utm_source=chatgpt.com)
   const utm = (getCookie('bh_utm_source') || '').toLowerCase();
@@ -155,14 +164,15 @@ function slugOrigem(s) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
 }
 
-// Leva a origem da visita pro checkout da Hotmart: src = canal, sck = campanha
+// Leva a origem da visita pro checkout da Hotmart: src = canal, sck = campanha.criativo (utm_content)
 function marcarOrigemCheckout() {
   document.querySelectorAll('a[href*="pay.hotmart.com"]').forEach(btn => {
     try {
       const u = new URL(btn.href);
-      u.searchParams.set('src', slugOrigem(leadOrigem()) || 'direto');
+      u.searchParams.set('src', slugOrigem(leadOrigem(true)) || 'direto');
       const camp = slugOrigem(getCookie('bh_campanha'));
-      if (camp) u.searchParams.set('sck', camp);
+      const criativo = slugOrigem(getCookie('bh_utm_content')).slice(0, 25);
+      if (camp) u.searchParams.set('sck', criativo ? camp + '.' + criativo : camp);
       btn.href = u.toString();
     } catch (e) {}
   });
@@ -221,8 +231,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ── EVENTOS META PIXEL + CAPI ──────────────────────────
 
-  // ViewContent — Samba sem Mistério
-  if (currentPage === 'samba-sem-misterio.html') {
+  const paginaCurso = currentPage === 'samba-sem-misterio.html' || currentPage === 'fluencia-no-samba.html';
+  const negocio = paginaCurso ? 'curso' : currentPage === 'aulas-particulares.html' ? 'aulas' : 'site';
+
+  // ViewContent — Samba sem Mistério (as duas páginas do curso)
+  if (paginaCurso) {
+    bhGtag('event', 'view_item', { currency: 'BRL', value: PRECO_CURSO, items: [{ ...PRODUTO_CURSO, price: PRECO_CURSO }] });
     const eid = generateEventId();
     if (window.fbq) fbq('track', 'ViewContent', {
       content_name: 'Samba sem Mistério',
@@ -257,6 +271,9 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('a[href*="pay.hotmart.com"]').forEach(btn => {
     btn.addEventListener('click', () => {
       const val = PRECO_CURSO;
+      let src = '', sck = '';
+      try { const u = new URL(btn.href); src = u.searchParams.get('src') || ''; sck = u.searchParams.get('sck') || ''; } catch (e) {}
+      bhGtag('event', 'click_checkout', { currency: 'BRL', value: val, src, sck, pagina: window.location.pathname });
       const eid = generateEventId();
       if (window.fbq) fbq('track', 'InitiateCheckout', {
         content_name: 'Samba sem Mistério',
@@ -274,7 +291,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // Contact — WhatsApp
   document.querySelectorAll('a[href*="wa.me"]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const cname = currentPage === 'aulas-particulares.html' ? 'Aulas Particulares' : 'Samba sem Mistério';
+      const cname = negocio === 'aulas' ? 'Aulas Particulares' : negocio === 'curso' ? 'Samba sem Mistério' : 'Site';
+      bhGtag('event', 'click_whatsapp', { negocio, pagina: window.location.pathname });
       const eid = generateEventId();
       if (window.fbq) fbq('track', 'Contact', { content_name: cname }, { eventID: eid });
       sendCAPI('Contact', { content_name: cname }, eid);
