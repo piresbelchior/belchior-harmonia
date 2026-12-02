@@ -95,6 +95,43 @@ function sendCAPI(event_name, extra = {}, event_id = null) {
   return eid;
 }
 
+// ── Vídeo da página (01/12) ───────────────────────────────
+// Mede quem dá play e quem vê metade do vídeo de apresentação (a meta da fase 1 do tráfego é "assistir o vídeo").
+// GA4: video_play / video_50 (precisam estar no acionador "Eventos BH" do GTM). Meta: VideoPlay / Video50.
+// Cada um dispara 1 vez por visita. Só na samba-sem-misterio: a fluencia-no-samba já controla o player dela.
+function rastrearVideoPagina() {
+  const ifr = document.querySelector('iframe[src*="youtube.com/embed/9Chb0Y6kuj0"]');
+  if (!ifr) return;
+  if (!/enablejsapi=1/.test(ifr.src)) ifr.src += (ifr.src.includes('?') ? '&' : '?') + 'enablejsapi=1&origin=' + encodeURIComponent(location.origin);
+  if (!ifr.id) ifr.id = 'videoPagina';
+  const feito = {};
+  const marcar = (nomeGa, nomeMeta) => {
+    if (feito[nomeGa]) return;
+    feito[nomeGa] = true;
+    bhEvento(nomeGa, { video: 'apresentacao' });
+    const eid = generateEventId();
+    if (window.fbq) fbq('trackCustom', nomeMeta, { video: 'apresentacao' }, { eventID: eid });
+    sendCAPI(nomeMeta, { video: 'apresentacao' }, eid);
+  };
+  let timer = null;
+  const iniciar = () => {
+    const p = new YT.Player(ifr.id, { events: { onStateChange: e => {
+      if (e.data !== YT.PlayerState.PLAYING) return;
+      marcar('video_play', 'VideoPlay');
+      if (!timer) timer = setInterval(() => {
+        const d = p.getDuration(), t = p.getCurrentTime();
+        if (d > 0 && t / d >= 0.5) { marcar('video_50', 'Video50'); clearInterval(timer); }
+      }, 5000);
+    } } });
+  };
+  if (window.YT && YT.Player) return iniciar();
+  const antes = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => { if (antes) antes(); iniciar(); };
+  const s = document.createElement('script');
+  s.src = 'https://www.youtube.com/iframe_api';
+  document.head.appendChild(s);
+}
+
 // ── Rastreamento de leads: origem + GCLID → planilha ─────
 const LEADS_ENDPOINT = 'https://script.google.com/macros/s/AKfycby9CWyVatI_542994ATqsbNMOdp_UXtz6Ei3ppBcUZrmsQHuyVUcoXwAiNSQUn02X9h4g/exec';
 
@@ -267,6 +304,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // CAPI — PageView server-side
   sendCAPI('PageView');
 
+  // Vídeo da página do curso: deu play / viu metade (GA4 + Meta)
+  if (currentPage === 'samba-sem-misterio.html') rastrearVideoPagina();
+
   // InitiateCheckout — Hotmart
   marcarOrigemCheckout();
   document.querySelectorAll('a[href*="pay.hotmart.com"]').forEach(btn => {
@@ -276,12 +316,14 @@ document.addEventListener('DOMContentLoaded', () => {
       try { const u = new URL(btn.href); src = u.searchParams.get('src') || ''; sck = u.searchParams.get('sck') || ''; } catch (e) {}
       bhEvento('click_checkout', { currency: 'BRL', value: val, src, sck, pagina: window.location.pathname });
       const eid = generateEventId();
-      if (window.fbq) fbq('track', 'InitiateCheckout', {
+      // (01/12) No Meta vira 'ClickCheckout' (evento próprio): o InitiateCheckout fica só com a Hotmart,
+      // sem contar o mesmo clique duas vezes. É o evento da campanha de conversão do dia 14 (doc 64).
+      if (window.fbq) fbq('trackCustom', 'ClickCheckout', {
         content_name: 'Samba sem Mistério',
         currency: 'BRL',
         value: val
       }, { eventID: eid });
-      sendCAPI('InitiateCheckout', {
+      sendCAPI('ClickCheckout', {
         content_name: 'Samba sem Mistério',
         value: val,
         currency: 'BRL'
