@@ -100,7 +100,7 @@ function sendCAPI(event_name, extra = {}, event_id = null) {
 // GA4: video_play / video_50 (precisam estar no acionador "Eventos BH" do GTM). Meta: VideoPlay / Video50.
 // Cada um dispara 1 vez por visita. Só na samba-sem-misterio: a fluencia-no-samba já controla o player dela.
 function rastrearVideoPagina() {
-  const ifr = document.querySelector('iframe[src*="youtube.com/embed/9Chb0Y6kuj0"]');
+  const ifr = document.querySelector('iframe[src*="youtube.com/embed/8kOl7h-cYvY"]');
   if (!ifr) return;
   if (!/enablejsapi=1/.test(ifr.src)) ifr.src += (ifr.src.includes('?') ? '&' : '?') + 'enablejsapi=1&origin=' + encodeURIComponent(location.origin);
   if (!ifr.id) ifr.id = 'videoPagina';
