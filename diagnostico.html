@@ -254,7 +254,12 @@ const topTitle=document.getElementById('topTitle');
 function setLaje(k){ for(let i=0;i<laje.length;i++) laje[i].classList.toggle('on', i<k); }
 function render(html){ screen.innerHTML=html; screen.classList.remove('fade'); void screen.offsetWidth; screen.classList.add('fade'); }
 
-function go(s){ step=s; draw(); }
+function dl(o){ (window.dataLayer = window.dataLayer || []).push(o); }
+let diagIniciado=false; // diag_inicio uma vez por rodada (restart zera)
+function go(s){
+  if(s===1 && !diagIniciado){ diagIniciado=true; dl({ event: 'diag_inicio' }); }
+  step=s; draw();
+}
 
 function draw(){
   // intro
@@ -301,26 +306,16 @@ function draw(){
     `);
     return;
   }
-  // captura (nome + whatsapp obrigatórios, música opcional)
+  // música (opcional) e ver o resultado — sem pedir dados
   if(step===7){
     setLaje(6); topTitle.textContent="Falta pouco!";
     render(`
       <div class="qnum">Seu diagnóstico está pronto</div>
-      <div class="qtext">Deixe seus dados para ver seu diagnóstico completo</div>
-      <div class="field">
-        <label>Nome e sobrenome <span style="color:var(--laranja)">*</span></label>
-        <input id="inpNome" type="text" placeholder="Ex.: Maria Silva" value="${state.nome||''}" autocomplete="name">
-      </div>
-      <div class="field">
-        <label>Seu WhatsApp <span style="color:var(--laranja)">*</span></label>
-        <input id="inpWhats" type="tel" inputmode="numeric" placeholder="(21) 99999-9999" value="${state.whats||''}" autocomplete="tel" oninput="maskWhats(this)">
-      </div>
       <div class="field">
         <label>Qual música de samba você sonha em tocar? <span style="color:var(--cinza);font-weight:500">(opcional)</span></label>
-        <input id="inpMusica" type="text" placeholder="Ex.: Trem das Onze, Coração Vagabundo..." value="${state.musica||''}">
+        <input id="inpMusica" type="text" placeholder="Ex.: Trem das Onze, Coração Vagabundo..." value="${escapeHtml(state.musica||'')}" onkeydown="if(event.key==='Enter')concluirDiagnostico()">
       </div>
-      <div class="code-err" id="capErr"></div>
-      <button class="btn" onclick="finishCaptura()">Ver meu diagnóstico →</button>
+      <button class="btn" onclick="concluirDiagnostico()">Ver meu resultado →</button>
       <button class="back" onclick="go(6)">← voltar</button>
     `);
     return;
@@ -336,29 +331,12 @@ function answerGate(v){
   go(2);
 }
 function answerNivel(key,val){ state.niveis[key]=val; go(step+1); }
-function maskWhats(el){
-  const d=el.value.replace(/\D/g,'').slice(0,11);
-  let out='';
-  if(d.length>0) out='('+d.slice(0,2);
-  if(d.length>=3) out+=') '+d.slice(2, d.length>10?7:6);
-  if(d.length>6){ out+= '-' + (d.length>10 ? d.slice(7) : d.slice(6)); }
-  el.value=out;
-}
-function whatsValido(v){ const d=v.replace(/\D/g,''); return d.length===10||d.length===11; }
-function finishCaptura(){
-  const nome=(document.getElementById('inpNome').value||'').trim();
-  const whats=(document.getElementById('inpWhats').value||'').trim();
-  const err=document.getElementById('capErr');
-  if(nome.split(' ').filter(Boolean).length<2){ err.textContent='Por favor, digite nome e sobrenome.'; return; }
-  if(!whatsValido(whats)){ err.textContent='Digite um WhatsApp válido com DDD.'; return; }
-  err.textContent='';
-  state.nome=nome; state.whats=whats;
+/* Resultado sem cadastro (06/12): grava as respostas, anônimas, na planilha e mede o fim.
+   O lead (generate_lead) agora é o clique no WhatsApp — ver marcarLead(). */
+function concluirDiagnostico(){
   state.musica=(document.getElementById('inpMusica').value||'').trim();
-  enviarLead();   // grava na planilha (via Apps Script) — configurar ENDPOINT
-  // Lead no GA4 (via GTM) e no Meta (29/11): destino = curso (já toca) ou aulas (ainda não toca).
-  const destino = state.apto ? 'curso' : 'aulas';
-  (window.dataLayer = window.dataLayer || []).push({ event: 'generate_lead', destino: destino });
-  if (window.fbq) fbq('track', 'Lead', { content_name: destino === 'curso' ? 'Diagnóstico · Samba sem Mistério' : 'Diagnóstico · Aulas Particulares' });
+  enviarLead();
+  dl({ event: 'diag_fim' });
   go(8);
 }
 /* Envio do lead para a planilha (Google Apps Script). Cole a URL do Web App em ENDPOINT_LEADS. */
@@ -569,7 +547,7 @@ function drawBase(){
   `);
 }
 
-function restart(){ state.apto=null; state.niveis={}; state.musica=''; state.nome=''; state.whats=''; state.aluno=false; go(0); }
+function restart(){ diagIniciado=false; state.apto=null; state.niveis={}; state.musica=''; state.nome=''; state.whats=''; state.aluno=false; go(0); }
 function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 draw();
