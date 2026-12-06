@@ -183,8 +183,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 /* ====== CONFIG: troque estes links ====== */
 const LINK_CURSO = "https://belchiorharmonia.com.br/samba-sem-misterio";
 const LINK_AULAS = "https://belchiorharmonia.com.br/aulas-particulares"; // <-- confirmar URL real
-const CODIGO_ALUNO = "PARTIDOALTO";
-const WHATS_JOAO = "5521993763200"; // número com DDI 55 + DDD, sem símbolos // <-- código único entregue na aula de boas-vindas (troque quando quiser)
+const WHATS_JOAO = "5521993763200"; // número com DDI 55 + DDD, sem símbolos
 
 /* ====== LÓGICA (validada) ====== */
 const ORDEM=['tecnica','teoria','levada','acordes','harmonia'];
@@ -210,8 +209,6 @@ function aha(n){
   if(mod==='acordes') return "Sua mão direita e leitura já andam — o próximo degrau é ampliar o <span class='hl'>vocabulário de acordes</span> pra enriquecer o que você toca.";
   if(mod==='harmonia') return "Você já tem base sólida e parelha. O próximo salto é a <span class='hl'>harmonia funcional</span> — passar de 'toco as músicas' para 'entendo o que toco'.";
 }
-function musicaPartida(n){ return n.levada===1 ? {nome:'Onde Anda Você',tom:'Dó Maior',estilo:'bossa'} : {nome:'Trem das Onze',tom:'Lá menor',estilo:'samba'}; }
-const MOD_NOME={tecnica:'02 — Lapidando a Técnica',teoria:'03 — Mapeamento e Introdução à Harmonia',levada:'04 — Levadas de Samba',acordes:'05 — A Formação dos Acordes',harmonia:'06/07 — Harmonia Funcional e Progressões'};
 
 /* ====== PERGUNTAS ====== */
 const GATE={
@@ -245,7 +242,7 @@ const NIV_DESC={
 const COMP_LABEL={levada:'Levada',tecnica:'Técnica',acordes:'Acordes',teoria:'Teoria',harmonia:'Harmonia'};
 
 /* ====== ESTADO / FLUXO ====== */
-const state={ apto:null, niveis:{}, musica:'', nome:'', whats:'', aluno:false };
+const state={ apto:null, niveis:{}, musica:'' };
 let step=0; // 0 intro, 1 gate, 2..6 níveis, 7 música, 8 resultado
 const screen=document.getElementById('screen');
 const laje=document.getElementById('laje').children;
@@ -365,7 +362,7 @@ function enviarLead(){
   if(!ENDPOINT_LEADS) return; // ainda não configurado
   const n=state.niveis;
   const payload={
-    nome:state.nome, whatsapp:state.whats, musica:state.musica,
+    nome:'', whatsapp:'', musica:state.musica, // sem cadastro desde 06/12: a conversa é no WhatsApp
     apto:state.apto, levada:n.levada, tecnica:n.tecnica, acordes:n.acordes, teoria:n.teoria, harmonia:n.harmonia,
     modulo:(moduloPrioritario(n)||'formado'), data:new Date().toISOString(),
     origem:origemLead(), utm_source:ckGet('bh_utm_source'), utm_medium:ckGet('bh_utm_medium'),
@@ -377,88 +374,31 @@ function enviarLead(){
   }catch(e){ /* silencioso: não trava o lead */ }
 }
 
-/* ====== RESULTADO: APTO ====== */
-/* ====== CIRCUITO DO ALUNO (mesmo dos PDFs) ====== */
-const FOCO_ETAPA={levada:3,tecnica:2,teoria:2,acordes:4,harmonia:5};
-function et2(tec,teo){
-  const T={1:'só o polegar',2:'combinações I-M, I-A, M-A',3:'ligados e desafio de velocidade'};
-  const O={1:'em 1 região',2:'em pelo menos 2 regiões',3:'em todas as regiões'};
-  return `Escala natural do tom, no metrônomo e em <b>andamento confortável</b>: mão direita usando <b>${T[tec]}</b>, percorrendo a escala <b>${O[teo]}</b> do braço.`;
-}
-function et3(l){return {
-  1:'Levada de <b>bossa nova</b> no acorde do 1º grau, em andamento confortável, firmando a mão direita (POU/CÁ/TU).',
-  2:'Levada de <b>samba simples</b> no acorde do 1º grau, em andamento confortável, buscando deixá-la mais fluida e natural.',
-  3:'<b>Variações de levada</b> no acorde do 1º grau, em andamento confortável, além do POU/CÁ/TU, ampliando a consciência rítmica.'}[l];}
-function et4(a){return {
-  1:'Montar o campo harmônico do tom: <b>tentar as tétrades</b>, ou ao menos identificar as tríades de I, IV e V.',
-  2:'Montar o campo com as <b>tétrades</b> em pelo menos 2 regiões do braço.',
-  3:'Montar o campo com <b>tensões e inversões</b> em 2 ou mais regiões.'}[a];}
-function et5(harm){return {
-  1:'Cadências II-V-I e IV-V-I no tom, em andamento confortável, da forma mais fácil no braço, <b>percebendo as funções</b>. Com a levada no seu nível.',
-  2:'Cadências II-V-I e IV-V-I em andamento confortável, <b>em pelo menos 2 regiões</b>, sentindo a cadência. Com a levada no seu nível.',
-  3:'Cadências em andamento confortável, <b>em todas as regiões</b>, usando <b>substituições</b>. Com a levada no seu nível.'}[harm];}
-
-function renderCircuito(n){
-  const mus=musicaPartida(n); const mod=moduloPrioritario(n);
-  const foco = mod? FOCO_ETAPA[mod] : 0;
-  const passos=[
-    {num:1,name:'Música e tom',comp:'',time:'~1 min',body:`${mus.nome}, em <b>${mus.tom}</b>. Afine e comece.`},
-    {num:2,name:'Aquecimento',comp:'técnica + teoria',time:'2-5 min',body:et2(n.tecnica,n.teoria)},
-    {num:3,name:'Levada',comp:'levada',time:'2-5 min',body:et3(n.levada)},
-    {num:4,name:'Campo harmônico',comp:'acordes',time:'2-5 min',body:et4(n.acordes)},
-    {num:5,name:'Progressões e troca de acordes',comp:'harmonia + levada',time:'2-5 min',body:et5(n.harmonia)},
-    {num:6,name:'Toque a música',comp:'',time:'resto',body:`Toque ${mus.nome} <b>sozinho</b> primeiro; depois <b>com a gravação</b> ou <b>com uma base de batucada</b>. Em seguida, siga tocando o <b>repertório acumulado</b>.`},
+/* ====== RESULTADO: APTO (curto) + diagnóstico completo pelo WhatsApp ====== */
+function linkWhats(texto){ return `https://wa.me/${WHATS_JOAO}?text=${encodeURIComponent(texto)}`; }
+function mensagemWhats(n, musica){
+  const mod=moduloPrioritario(n);
+  const niveis=['levada','tecnica','acordes','teoria','harmonia'].map(c=>`${COMP_LABEL[c]} N${n[c]}`).join(' · ');
+  const linhas=[
+    'Oi João! Fiz o diagnóstico no site.',
+    niveis,
+    'Ponto de partida: '+(mod ? COMP_LABEL[mod] : 'refinamento e repertório'),
   ];
-  return passos.map(pp=>`
-    <div class="plano-etapa ${pp.num===foco?'foco':''}">
-      <div class="pe-head"><span class="pe-num">${pp.num}</span><span class="pe-name">${pp.name}</span>
-        ${pp.comp?`<span class="pe-comp">${pp.comp}</span>`:''}${pp.num===foco?'<span class="pe-foco">foco</span>':''}
-        <span class="pe-time">${pp.time}</span></div>
-      <div class="pe-body">${pp.body}</div>
-    </div>`).join('');
+  if(musica) linhas.push('Música que quero tocar: '+musica);
+  linhas.push('Me manda o diagnóstico completo?');
+  return linhas.join('\n');
 }
-
-/* ====== SEÇÃO DO PLANO: bloqueada (lead) ou completa (aluno) ====== */
-function secaoPlano(n){
-  if(state.aluno){
-    return `<div class="sec-h">Seu plano prático de estudo</div>
-      <div class="plano-ok-banner">✓ Plano desbloqueado — este é seu circuito diário, calibrado pro seu nível</div>
-      ${renderCircuito(n)}`;
-  }
-  // prévia bloqueada
-  const titulos=['Música e tom','Aquecimento','Levada','Campo harmônico','Progressões e troca de acordes','Toque a música'];
-  const blur=titulos.map((t,i)=>`<div class="etapa-blur"><span class="en">${i+1}</span><span class="et">${t}</span></div>`).join('');
-  return `<div class="sec-h">Seu plano prático de estudo</div>
-    <div class="plano-lock">
-      <div class="cad">
-        <div class="ico">🔒</div>
-        <h4>Seu plano prático personalizado está pronto</h4>
-        <p>São 6 etapas diárias, já calibradas pro seu nível exato. Ele te espera dentro do método — é o "como fazer" do seu diagnóstico.</p>
-      </div>
-      ${blur}
-      <div class="code-toggle"><button onclick="mostrarCampoCodigo()">Já sou aluno · tenho um código de acesso</button></div>
-      <div id="codeArea" class="hidden">
-        <div class="code-field">
-          <input id="inpCodigo" type="text" placeholder="Digite seu código" onkeydown="if(event.key==='Enter')tentarCodigo()">
-          <button onclick="tentarCodigo()">Desbloquear</button>
-        </div>
-        <div class="code-err" id="codeErr"></div>
-      </div>
-    </div>`;
-}
-function mostrarCampoCodigo(){ document.getElementById('codeArea').classList.remove('hidden'); document.getElementById('inpCodigo').focus(); }
-function tentarCodigo(){
-  const v=(document.getElementById('inpCodigo').value||'').trim().toUpperCase();
-  if(v===CODIGO_ALUNO.toUpperCase()){ state.aluno=true; drawResultado(); }
-  else{ document.getElementById('codeErr').textContent='Código não reconhecido. Confira na sua aula de boas-vindas.'; }
+/* Lead = a pessoa chamou o João no WhatsApp (GA4 via GTM + Meta). destino: curso (já toca) ou aulas (primeiras bases). */
+function marcarLead(destino){
+  dl({ event: 'generate_lead', destino: destino });
+  if (window.fbq) fbq('track', 'Lead', { content_name: destino === 'curso' ? 'Diagnóstico · Samba sem Mistério' : 'Diagnóstico · Aulas Particulares' });
 }
 
 function drawResultado(){
   const n=state.niveis;
   const mn=Math.min(...Object.values(n));
   const mod=moduloPrioritario(n);
-  const nome=state.nome? state.nome : "";
-  topTitle.textContent = nome? `${nome}, aqui está seu retrato` : "Aqui está seu retrato";
+  topTitle.textContent = "Aqui está seu retrato";
 
   const linhas=['levada','tecnica','acordes','teoria','harmonia'].map(c=>{
     const lv=n[c]; const gap=(lv===mn && lv<3);
@@ -466,30 +406,9 @@ function drawResultado(){
     return `<tr><td class="r-comp">${COMP_LABEL[c]}</td><td class="r-desc">${NIV_DESC[c][lv]}</td><td class="dots">${dots}</td></tr>`;
   }).join('');
 
-  // metas (destino de cada nível — o que a pessoa CONSEGUE fazer, sem ensinar o como)
-  const META={
-    levada:{2:'fazer a levada de samba com segurança',3:'criar variações e encaixar na percussão'},
-    tecnica:{2:'tocar os padrões básicos com coordenação e limpeza',3:'ter ligados, velocidade e fluidez na mão'},
-    acordes:{2:'dominar as tétrades principais em várias posições',3:'usar inversões, tensões e acordes mais ricos'},
-    teoria:{2:'entender e montar a escala maior no braço',3:'dominar o ciclo das quintas e todos os tons'},
-    harmonia:{2:'montar o campo e entender por que um acorde puxa o outro',3:'usar recursos avançados e reconhecer caminhos entre músicas'},
-  };
-  const degraus=['levada','tecnica','acordes','teoria','harmonia'].map(c=>{
-    const lv=n[c]; const foco=(c===mod);
-    if(lv===3){
-      return `<div class="degrau done"><span class="dg-comp">${COMP_LABEL[c]}</span><span class="dg-done">✓ você já domina</span></div>`;
-    }
-    return `<div class="degrau ${foco?'foco':''}">
-      <div class="dg-head"><span class="dg-comp">${COMP_LABEL[c]}</span><span class="dg-lvl">Nível ${lv}</span>${foco?'<span class="dg-lvl" style="background:var(--dourado);color:var(--roxo)">comece aqui</span>':''}</div>
-      <div class="dg-next">Próximo passo: <b>${META[c][lv+1]}</b></div>
-    </div>`;
-  }).join('');
-
-  const modTxt = mod
-    ? `Seu ponto de partida é o <b>Módulo ${MOD_NOME[mod]}</b> — é exatamente essa peça que o método destrava primeiro pra você, na ordem certa.`
-    : `Você já percorreu a laje inteira — o método te leva ao refinamento e ao repertório avançado.`;
-  const sonho = state.musica ? ` — como <b>${escapeHtml(state.musica)}</b>` : '';
-  const waMentoria = `https://wa.me/${WHATS_JOAO}?text=`+encodeURIComponent(`Oi João! Desbloqueei meu plano de estudo e quero garantir minha vaga no encontro de boas-vindas ao vivo.`);
+  const comece = mod
+    ? `<h4>Comece por aqui: ${COMP_LABEL[mod]}</h4><p>É a peça que mais destrava o seu samba agora.</p>`
+    : `<h4>Comece por aqui: refinamento e repertório</h4><p>Você já tem os cinco componentes no lugar. O próximo passo é repertório mais desafiador.</p>`;
 
   render(`
     <div class="sec-h">Onde você está hoje</div>
@@ -498,29 +417,17 @@ function drawResultado(){
     <div class="sec-h">O que esse retrato revela</div>
     <div class="aha-box">${aha(n)}</div>
 
-    <div class="sec-h">O que falta pra evoluir</div>
-    <div class="degraus-intro">O objetivo é chegar ao <b>Nível 3</b> em todos os componentes. Veja seu próximo passo em cada um:</div>
-    <div class="degraus">${degraus}</div>
-
-    ${secaoPlano(n)}
-
-    ${ state.aluno ? `
-    <div class="mentoria-box">
-      <div class="mb-tag">Primeira vez por aqui?</div>
-      <h3>Seu plano está pronto — vem aprender a usar</h3>
-      <p>No <b>encontro de boas-vindas ao vivo em grupo</b>, eu ensino a rodar o seu plano de estudo do jeito certo.</p>
-      <a class="btn whats" href="${waMentoria}" target="_blank" rel="noopener" style="margin-top:14px">Garantir minha vaga no encontro →</a>
+    <div class="step-box">
+      <span class="lbl">Seu ponto de partida</span>
+      ${comece}
     </div>
-    <div class="cta-block" style="background:#eef7ee;margin-top:12px">
-      <h3 style="color:#2e6b3a">Bom estudo! 🎸</h3>
-      <p style="color:#3a5a40">Faça o circuito todos os dias, mesmo que rápido — é a constância que constrói a laje.</p>
-    </div>` : `
+
     <div class="cta-block">
-      <h3>Veja o caminho completo</h3>
-      <div class="oferta-mod">${modTxt}</div>
-      <p>O método te leva por cada um desses passos, na ordem certa — do seu ponto de partida ao repertório que você sonha tocar${sonho}.</p>
-      <a class="btn gold" href="${LINK_CURSO}" target="_blank" rel="noopener" style="margin-top:14px">Conhecer o método completo →</a>
-    </div>`}
+      <h3>Quer o diagnóstico completo?</h3>
+      <p>Me chama no WhatsApp: o seu resultado já vai na mensagem, e eu te respondo com o que treinar e por onde seguir.</p>
+      <a class="btn whats" href="${linkWhats(mensagemWhats(n, state.musica))}" target="_blank" rel="noopener" onclick="marcarLead('curso')" style="margin-top:14px">Receber meu diagnóstico completo no WhatsApp</a>
+      <p style="margin-top:12px;font-size:.9em">Prefere ver o curso primeiro? <a href="${LINK_CURSO}" target="_blank" rel="noopener">Conhecer o curso</a></p>
+    </div>
     <button class="back" onclick="restart()">↻ refazer diagnóstico</button>
   `);
 }
@@ -547,7 +454,7 @@ function drawBase(){
   `);
 }
 
-function restart(){ diagIniciado=false; state.apto=null; state.niveis={}; state.musica=''; state.nome=''; state.whats=''; state.aluno=false; go(0); }
+function restart(){ diagIniciado=false; state.apto=null; state.niveis={}; state.musica=''; go(0); }
 function escapeHtml(s){ return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 draw();
