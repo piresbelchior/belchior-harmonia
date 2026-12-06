@@ -184,6 +184,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 const LINK_CURSO = "https://belchiorharmonia.com.br/samba-sem-misterio";
 const LINK_AULAS = "https://belchiorharmonia.com.br/aulas-particulares"; // <-- confirmar URL real
 const WHATS_JOAO = "5521993763200"; // número com DDI 55 + DDD, sem símbolos
+const MSG_BASE = 'Oi João! Fiz o diagnóstico no site e ainda estou nas primeiras bases do violão. Queria saber como funcionam as aulas particulares.'; // botão do WhatsApp de quem está nas primeiras bases
 
 /* ====== LÓGICA (validada) ====== */
 const ORDEM=['tecnica','teoria','levada','acordes','harmonia'];
@@ -339,8 +340,8 @@ function concluirDiagnostico(){
 /* Envio do lead para a planilha (Google Apps Script). Cole a URL do Web App em ENDPOINT_LEADS. */
 const ENDPOINT_LEADS = "https://script.google.com/macros/s/AKfycbxVkEtzExsV0dgwBb6PLfJ5iZaCGWToB6PUfibKz1n_VJM_9xoEy-Bfc98wA46-9qHkdA/exec"; // Apps Script (planilha de leads)
 /* Origem da visita: mesmos cookies bh_* gravados pelo components.js nas outras páginas (mesmo domínio). */
-function ckGet(k){ const m=document.cookie.match(new RegExp('(^| )'+k+'=([^;]+)')); try{ return m?decodeURIComponent(m[2]):''; }catch(e){ return m?m[2]:''; } }
-function ckSet(k,v){ const d=new Date(); d.setTime(d.getTime()+90*864e5); document.cookie=k+'='+encodeURIComponent(v)+';expires='+d.toUTCString()+';path=/;SameSite=Lax'; }
+function ckGet(k){ try{ const m=document.cookie.match(new RegExp('(^| )'+k+'=([^;]+)')); try{ return m?decodeURIComponent(m[2]):''; }catch(e){ return m?m[2]:''; } }catch(e){ return ''; } } // cookies bloqueados não travam o diagnóstico
+function ckSet(k,v){ try{ const d=new Date(); d.setTime(d.getTime()+90*864e5); document.cookie=k+'='+encodeURIComponent(v)+';expires='+d.toUTCString()+';path=/;SameSite=Lax'; }catch(e){} }
 (function capturarOrigem(){
   const q=new URLSearchParams(window.location.search);
   if(q.get('gclid')) ckSet('bh_gclid',q.get('gclid'));
@@ -375,7 +376,6 @@ function enviarLead(){
 }
 
 /* ====== RESULTADO: APTO (curto) + diagnóstico completo pelo WhatsApp ====== */
-const MSG_BASE='Oi João! Fiz o diagnóstico no site e ainda estou nas primeiras bases do violão. Queria saber como funcionam as aulas particulares.';
 function linkWhats(texto){ return `https://wa.me/${WHATS_JOAO}?text=${encodeURIComponent(texto)}`; }
 function mensagemWhats(n, musica){
   const mod=moduloPrioritario(n);
@@ -427,7 +427,7 @@ function drawResultado(){
       <h3>Quer o diagnóstico completo?</h3>
       <p>Me chama no WhatsApp: o seu resultado já vai na mensagem, e eu te respondo com o que treinar e por onde seguir.</p>
       <a class="btn whats" href="${linkWhats(mensagemWhats(n, state.musica))}" target="_blank" rel="noopener" onclick="marcarLead('curso')" style="margin-top:14px">Receber meu diagnóstico completo no WhatsApp</a>
-      <p style="margin-top:12px;font-size:.9em">Prefere ver o curso primeiro? <a href="${LINK_CURSO}" target="_blank" rel="noopener">Conhecer o curso</a></p>
+      <p style="margin-top:12px;font-size:.9em">Prefere ver o curso primeiro? <a href="${LINK_CURSO}" target="_blank" rel="noopener" style="color:var(--dourado);font-weight:600">Conhecer o curso</a></p>
     </div>
     <button class="back" onclick="restart()">↻ refazer diagnóstico</button>
   `);
@@ -450,7 +450,7 @@ function drawBase(){
       <h3>Vamos começar do jeito certo</h3>
       <p>Nas aulas particulares, eu te acompanho passo a passo pra você firmar a base — e logo estar pronto pro método completo.</p>
       <a class="btn whats" href="${linkWhats(MSG_BASE)}" target="_blank" rel="noopener" onclick="marcarLead('aulas')" style="margin-top:14px">Falar com o João no WhatsApp</a>
-      <p style="margin-top:12px;font-size:.9em"><a href="${LINK_AULAS}" target="_blank" rel="noopener">Conhecer as aulas particulares</a></p>
+      <p style="margin-top:12px;font-size:.9em"><a href="${LINK_AULAS}" target="_blank" rel="noopener" style="color:var(--dourado);font-weight:600">Conhecer as aulas particulares</a></p>
     </div>
     <button class="back" onclick="restart()">↻ refazer diagnóstico</button>
   `);
