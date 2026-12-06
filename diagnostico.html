@@ -265,10 +265,10 @@ function draw(){
     render(`
       <div class="intro-hero">
         <div class="big">Onde você está<br>no <em>samba</em> — e o que<br>falta pra destravar</div>
-        <p>Responda 6 perguntas rápidas e receba na hora um retrato do seu momento no violão, com o próximo passo certo pra evoluir.</p>
+        <p>Responda 6 perguntas rápidas, veja na hora onde o seu samba trava e receba o diagnóstico completo no meu WhatsApp.</p>
         <div class="meta-row">
           <span class="chip">⏱ menos de 2 min</span>
-          <span class="chip">🎯 diagnóstico na hora</span>
+          <span class="chip">💬 completo no WhatsApp</span>
           <span class="chip">🎸 método da laje</span>
         </div>
       </div>
@@ -324,7 +324,7 @@ function draw(){
 /* ====== HANDLERS ====== */
 function answerGate(v){
   state.apto = (v===1);
-  if(!state.apto){ topTitle.textContent="Seu momento"; drawBase(); step=99; return; }
+  if(!state.apto){ topTitle.textContent="Seu momento"; drawBase(); step=99; enviarLead(); dl({ event: 'diag_fim' }); return; }
   go(2);
 }
 function answerNivel(key,val){ state.niveis[key]=val; go(step+1); }
@@ -364,7 +364,7 @@ function enviarLead(){
   const payload={
     nome:'', whatsapp:'', musica:state.musica, // sem cadastro desde 06/12: a conversa é no WhatsApp
     apto:state.apto, levada:n.levada, tecnica:n.tecnica, acordes:n.acordes, teoria:n.teoria, harmonia:n.harmonia,
-    modulo:(moduloPrioritario(n)||'formado'), data:new Date().toISOString(),
+    modulo:(state.apto===false ? 'base' : (moduloPrioritario(n)||'formado')), data:new Date().toISOString(),
     origem:origemLead(), utm_source:ckGet('bh_utm_source'), utm_medium:ckGet('bh_utm_medium'),
     utm_campaign:ckGet('bh_campanha'), utm_content:ckGet('bh_utm_content'),
     gclid:ckGet('bh_gclid'), referrer:ckGet('bh_referrer')
@@ -375,6 +375,7 @@ function enviarLead(){
 }
 
 /* ====== RESULTADO: APTO (curto) + diagnóstico completo pelo WhatsApp ====== */
+const MSG_BASE='Oi João! Fiz o diagnóstico no site e ainda estou nas primeiras bases do violão. Queria saber como funcionam as aulas particulares.';
 function linkWhats(texto){ return `https://wa.me/${WHATS_JOAO}?text=${encodeURIComponent(texto)}`; }
 function mensagemWhats(n, musica){
   const mod=moduloPrioritario(n);
@@ -448,7 +449,8 @@ function drawBase(){
     <div class="cta-block">
       <h3>Vamos começar do jeito certo</h3>
       <p>Nas aulas particulares, eu te acompanho passo a passo pra você firmar a base — e logo estar pronto pro método completo.</p>
-      <a class="btn gold" href="${LINK_AULAS}" target="_blank" rel="noopener" style="margin-top:14px">Quero aulas particulares →</a>
+      <a class="btn whats" href="${linkWhats(MSG_BASE)}" target="_blank" rel="noopener" onclick="marcarLead('aulas')" style="margin-top:14px">Falar com o João no WhatsApp</a>
+      <p style="margin-top:12px;font-size:.9em"><a href="${LINK_AULAS}" target="_blank" rel="noopener">Conhecer as aulas particulares</a></p>
     </div>
     <button class="back" onclick="restart()">↻ refazer diagnóstico</button>
   `);
