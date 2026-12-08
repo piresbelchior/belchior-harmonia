@@ -187,13 +187,12 @@ const WHATS_JOAO = "5521993763200"; // número com DDI 55 + DDD, sem símbolos
 const MSG_BASE = 'Oi João! Fiz o diagnóstico no site e ainda estou nas primeiras bases do violão. Queria saber como funcionam as aulas particulares.'; // botão do WhatsApp de quem está nas primeiras bases
 
 /* ====== LÓGICA (validada) ====== */
-const ORDEM=['tecnica','teoria','levada','acordes','harmonia'];
+// Foco (João, 08/12): o componente mais fraco; no empate, a ordem levada → acordes → harmonia → técnica → teoria
+// (prioriza o que mais aparece na laje). Sem exceções. Todos em N3 = sem foco.
+const ORDEM=['levada','acordes','harmonia','tecnica','teoria'];
 function moduloPrioritario(n){
-  const vals=Object.values(n), mn=Math.min(...vals), soma=vals.reduce((a,b)=>a+b,0);
-  const n1=vals.filter(v=>v===1).length;
+  const mn=Math.min(...Object.values(n));
   if(mn===3) return null;
-  if(new Set(vals).size===1) return soma<=7?'levada':'harmonia';
-  if(mn===1 && n1>=3) return 'levada';
   return ORDEM.find(c=>n[c]===mn);
 }
 function aha(n){
@@ -207,8 +206,8 @@ function aha(n){
   }
   if(mod==='tecnica') return "Você entende e já toca, mas a <span class='hl'>mecânica da mão</span> ainda trava no andamento — a mão precisa alcançar o que a cabeça já sabe.";
   if(mod==='teoria') return "Você já toca bem, mas a <span class='hl'>base teórica</span> ficou para trás — e é ela que segura sua harmonia. Firme a teoria e a harmonia se abre.";
-  if(mod==='acordes') return "Sua mão direita e leitura já andam — o próximo degrau é ampliar o <span class='hl'>vocabulário de acordes</span> pra enriquecer o que você toca.";
-  if(mod==='harmonia') return "Você já tem base sólida e parelha. O próximo salto é a <span class='hl'>harmonia funcional</span> — passar de 'toco as músicas' para 'entendo o que toco'.";
+  if(mod==='acordes') return "O próximo degrau é ampliar o <span class='hl'>vocabulário de acordes</span>, pra enriquecer o que você toca.";
+  if(mod==='harmonia') return "O próximo salto é a <span class='hl'>harmonia funcional</span>: passar de 'toco as músicas' para 'entendo o que toco'.";
 }
 
 /* ====== PERGUNTAS ====== */
