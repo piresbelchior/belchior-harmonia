@@ -84,9 +84,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .r-niv td{ padding:8px 4px; border-bottom:1px solid var(--linha); vertical-align:middle; }
   .r-comp{ font-weight:700; font-size:14px; width:88px; }
   .r-desc{ font-size:12px; color:var(--cinza); }
-  .dots{ white-space:nowrap; text-align:right; width:104px; }
-  .dot{ display:inline-block; width:26px; height:19px; line-height:19px; text-align:center; font-size:9px; font-weight:700;
-        border-radius:3px; margin-left:2px; color:#c3b8b2; background:#f0ece8; }
+  .dots{ white-space:nowrap; margin-top:4px; }
+  .dot{ display:inline-block; padding:0 6px; height:19px; line-height:19px; text-align:center; font-size:9px; font-weight:700;
+        border-radius:3px; margin-right:3px; color:#c3b8b2; background:#f0ece8; }
   .dot.on{ color:#fff; background:#8a6bb0; }
   .dot.on.gap{ background:var(--laranja); }
   .dot.on.top{ background:#3f9a52; }
@@ -239,6 +239,8 @@ const NIV_DESC={
   teoria:{1:"Base inicial de escala/braço.",2:"Monta a escala maior no braço.",3:"Ciclo das quintas e todos os tons."},
   harmonia:{1:"Ainda não enxerga as funções.",2:"Monta campo e entende a cadência.",3:"Recursos e caminhos entre músicas."},
 };
+// João, 08/12: nível por nome (realista e mostra a progressão), igual à resposta e ao app.
+const NIVEL_NOME={1:'iniciante',2:'intermediário',3:'avançado'};
 const COMP_LABEL={levada:'Levada',tecnica:'Técnica',acordes:'Acordes',teoria:'Teoria',harmonia:'Harmonia'};
 
 /* ====== ESTADO / FLUXO ====== */
@@ -402,8 +404,8 @@ function drawResultado(){
 
   const linhas=['levada','tecnica','acordes','teoria','harmonia'].map(c=>{
     const lv=n[c]; const gap=(lv===mn && lv<3);
-    const dots=[1,2,3].map(k=>`<span class="dot ${k===lv?'on':''} ${(k===lv&&gap)?'gap':''} ${(k===lv&&lv===3)?'top':''}">N${k}</span>`).join('');
-    return `<tr><td class="r-comp">${COMP_LABEL[c]}</td><td class="r-desc">${NIV_DESC[c][lv]}</td><td class="dots">${dots}</td></tr>`;
+    const dots=[1,2,3].map(k=>`<span class="dot ${k===lv?'on':''} ${(k===lv&&gap)?'gap':''} ${(k===lv&&lv===3)?'top':''}">${NIVEL_NOME[k]}</span>`).join('');
+    return `<tr><td class="r-comp">${COMP_LABEL[c]}</td><td class="r-desc">${NIV_DESC[c][lv]}<div class="dots">${dots}</div></td></tr>`;
   }).join('');
 
   const comece = mod
