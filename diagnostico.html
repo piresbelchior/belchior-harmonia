@@ -394,6 +394,26 @@ function mensagemWhats(n, musica){
 function marcarLead(destino){
   dl({ event: 'generate_lead', destino: destino });
   if (window.fbq) fbq('track', 'Lead', { content_name: destino === 'curso' ? 'Diagnóstico · Samba sem Mistério' : 'Diagnóstico · Aulas Particulares' });
+  registrarClique(destino);
+}
+/* 15/12 (João): o clique no WhatsApp entra na planilha de cliques do site ("Leads — Aulas Particulares",
+   mesmo endpoint do components.js). A coluna "pagina" leva os níveis e o foco; o script do CRM lê dali.
+   1 linha por visita (flag própria: um clique em outra página do site não impede este). */
+const ENDPOINT_CLIQUES = "https://script.google.com/macros/s/AKfycby9CWyVatI_542994ATqsbNMOdp_UXtz6Ei3ppBcUZrmsQHuyVUcoXwAiNSQUn02X9h4g/exec";
+function paginaClique(destino){
+  if(destino!=='curso') return '/diagnostico · aulas (primeiras bases)';
+  const n=state.niveis, mod=moduloPrioritario(n);
+  const niveis=['levada','tecnica','acordes','teoria','harmonia'].map(c=>`${COMP_LABEL[c]} ${n[c]}`).join(' · ');
+  return `/diagnostico · curso · ${niveis} · foco ${mod ? COMP_LABEL[mod] : 'refinamento'}`;
+}
+function registrarClique(destino){
+  try{ if(sessionStorage.getItem('bh_wa_diag')) return; }catch(e){}
+  const corpo=JSON.stringify({ gclid:ckGet('bh_gclid'), origem:origemLead(), campanha:ckGet('bh_campanha'),
+    pagina:paginaClique(destino), referrer:ckGet('bh_referrer') });
+  let foi=false;
+  try{ foi = !!(navigator.sendBeacon && navigator.sendBeacon(ENDPOINT_CLIQUES, new Blob([corpo],{type:'text/plain'}))); }catch(e){}
+  if(!foi){ try{ fetch(ENDPOINT_CLIQUES,{method:'POST',mode:'no-cors',keepalive:true,headers:{'Content-Type':'text/plain;charset=utf-8'},body:corpo}); }catch(e){} }
+  try{ sessionStorage.setItem('bh_wa_diag','1'); }catch(e){}
 }
 
 function drawResultado(){
